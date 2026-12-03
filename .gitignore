@@ -485,3 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# UniversalDownloader - fichiers temporaires de téléchargement
+*.part
+
+# Fichiers téléchargés de test
+downloads/
