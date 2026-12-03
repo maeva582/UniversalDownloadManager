@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UniversalDownloader.Core/UniversalDownloader.Core.csproj" />
+    <Project Path="src/UniversalDownloader.DownloadEngine/UniversalDownloader.DownloadEngine.csproj" />
+    <Project Path="src/UniversalDownloader.TaskManagement/UniversalDownloader.TaskManagement.csproj" />
+    <Project Path="src/UniversalDownloader.UI/UniversalDownloader.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UniversalDownloader.Tests/UniversalDownloader.Tests.csproj" />
+  </Folder>
+</Solution>
