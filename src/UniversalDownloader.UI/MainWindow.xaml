@@ -12,7 +12,9 @@
         MinWidth="1000"
         WindowStartupLocation="CenterScreen"
         Background="#090B0F"
-        Foreground="#F1F3F6">
+        Foreground="#F1F3F6"
+        Loaded="MainWindow_Loaded"
+        Closing="MainWindow_Closing">
 
     <Window.Resources>
 

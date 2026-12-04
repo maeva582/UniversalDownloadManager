@@ -139,69 +139,71 @@ public sealed class HttpDownloader : IHttpDownloader
             await using var source =
                 await response.Content.ReadAsStreamAsync(token);
 
-            await using var target = new FileStream(
-                part,
-                resumed ? FileMode.Append : FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                81920,
-                useAsync: true);
-
-            var buffer = new byte[81920];
-            var stopwatch = Stopwatch.StartNew();
-
-            long lastBytes = item.DownloadedBytes;
-            long lastMs = 0;
-
-            while (true)
             {
-                using var stall =
-                    CancellationTokenSource.CreateLinkedTokenSource(token);
+                await using var target = new FileStream(
+                    part,
+                    resumed ? FileMode.Append : FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.None,
+                    81920,
+                    useAsync: true);
 
-                stall.CancelAfter(StallTimeout);
+                var buffer = new byte[81920];
+                var stopwatch = Stopwatch.StartNew();
 
-                int read;
+                long lastBytes = item.DownloadedBytes;
+                long lastMs = 0;
 
-                try
+                while (true)
                 {
-                    read = await source.ReadAsync(
-                        buffer,
-                        stall.Token);
+                    using var stall =
+                        CancellationTokenSource.CreateLinkedTokenSource(token);
+
+                    stall.CancelAfter(StallTimeout);
+
+                    int read;
+
+                    try
+                    {
+                        read = await source.ReadAsync(
+                            buffer,
+                            stall.Token);
+                    }
+                    catch (OperationCanceledException)
+                        when (!token.IsCancellationRequested)
+                    {
+                        Fail(item,
+                            "Délai dépassé : le serveur n'envoie plus de données.");
+                        return;
+                    }
+
+                    if (read == 0)
+                        break;
+
+                    await target.WriteAsync(
+                        buffer.AsMemory(0, read),
+                        token);
+
+                    item.DownloadedBytes += read;
+
+                    if (stopwatch.ElapsedMilliseconds - lastMs >= 500)
+                    {
+                        item.BytesPerSecond =
+                            (item.DownloadedBytes - lastBytes) * 1000.0 /
+                            (stopwatch.ElapsedMilliseconds - lastMs);
+
+                        lastBytes = item.DownloadedBytes;
+                        lastMs = stopwatch.ElapsedMilliseconds;
+                    }
                 }
-                catch (OperationCanceledException)
-                    when (!token.IsCancellationRequested)
+
+                if (item.TotalBytes is long total &&
+                    item.DownloadedBytes < total)
                 {
                     Fail(item,
-                        "Délai dépassé : le serveur n'envoie plus de données.");
+                        "Téléchargement incomplet : connexion interrompue.");
                     return;
                 }
-
-                if (read == 0)
-                    break;
-
-                await target.WriteAsync(
-                    buffer.AsMemory(0, read),
-                    token);
-
-                item.DownloadedBytes += read;
-
-                if (stopwatch.ElapsedMilliseconds - lastMs >= 500)
-                {
-                    item.BytesPerSecond =
-                        (item.DownloadedBytes - lastBytes) * 1000.0 /
-                        (stopwatch.ElapsedMilliseconds - lastMs);
-
-                    lastBytes = item.DownloadedBytes;
-                    lastMs = stopwatch.ElapsedMilliseconds;
-                }
-            }
-
-            if (item.TotalBytes is long total &&
-                item.DownloadedBytes < total)
-            {
-                Fail(item,
-                    "Téléchargement incomplet : connexion interrompue.");
-                return;
             }
 
             File.Move(

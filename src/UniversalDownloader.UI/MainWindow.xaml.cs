@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Threading.Tasks;
@@ -10,6 +11,7 @@ using UniversalDownloader.Core.Enums;
 using UniversalDownloader.Core.Models;
 using UniversalDownloader.DownloadEngine;
 using UniversalDownloader.TaskManagement;
+using UniversalDownloader.TaskManagement.Storage;
 
 namespace UniversalDownloader.UI;
 
@@ -20,15 +22,21 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<DownloadItem> _downloads =
         new();
 
+    private bool _shutdownStarted;
+    private bool _allowClose;
+
     public MainWindow()
     {
         InitializeComponent();
+
+        DownloadButton.IsEnabled = false;
 
         var downloader = new HttpDownloader();
         var options = new DownloadManagerOptions();
 
         _downloadManager = new DownloadManager(
             downloader,
+            history: new JsonDownloadHistoryRepository(),
             options: options);
 
         _downloadManager.DownloadChanged +=
@@ -42,12 +50,52 @@ public partial class MainWindow : Window
         _downloads.CollectionChanged +=
             Downloads_CollectionChanged;
 
-        foreach (var item in _downloadManager.GetAllDownloads())
-        {
-            AddDownloadToInterface(item);
-        }
-
         UpdateEmptyState();
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await _downloadManager.LoadHistoryAsync();
+            foreach (var item in _downloadManager.GetAllDownloads())
+                AddDownloadToInterface(item);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"L'historique n'a pas pu être chargé : {ex.Message}",
+                "Historique indisponible",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            DownloadButton.IsEnabled = true;
+        }
+    }
+
+    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_allowClose)
+            return;
+
+        e.Cancel = true;
+        if (_shutdownStarted)
+            return;
+
+        _shutdownStarted = true;
+        IsEnabled = false;
+
+        try
+        {
+            await _downloadManager.ShutdownAsync();
+        }
+        finally
+        {
+            _allowClose = true;
+            Close();
+        }
     }
 
     private void Downloads_CollectionChanged(
