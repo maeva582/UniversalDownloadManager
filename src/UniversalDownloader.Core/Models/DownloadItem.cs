@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using UniversalDownloader.Core.Enums;
 
@@ -36,7 +37,10 @@ public class DownloadItem : INotifyPropertyChanged
         set
         {
             if (Set(ref _totalBytes, value))
+            {
                 OnPropertyChanged(nameof(ProgressPercentage));
+                OnPropertyChanged(nameof(RemainingTimeText));
+            }
         }
     }
 
@@ -46,14 +50,52 @@ public class DownloadItem : INotifyPropertyChanged
         set
         {
             if (Set(ref _downloadedBytes, value))
+            {
                 OnPropertyChanged(nameof(ProgressPercentage));
+                OnPropertyChanged(nameof(RemainingTimeText));
+            }
         }
     }
 
     public double BytesPerSecond
     {
         get => _bytesPerSecond;
-        set => Set(ref _bytesPerSecond, value);
+        set
+        {
+            if (Set(ref _bytesPerSecond, value))
+            {
+                OnPropertyChanged(nameof(SpeedText));
+                OnPropertyChanged(nameof(RemainingTimeText));
+            }
+        }
+    }
+
+    public string SpeedText => FormatSpeed(BytesPerSecond);
+
+    public string RemainingTimeText
+    {
+        get
+        {
+            if (Status == DownloadStatus.Completed) return "Done";
+            if (Status == DownloadStatus.Failed || Status == DownloadStatus.Cancelled) return "—";
+            if (Status == DownloadStatus.Paused) return "Paused";
+            if (Status == DownloadStatus.Queued) return "Queued";
+            if (TotalBytes is not long total) return "—";
+            if (BytesPerSecond < 1) return "Calculating…";
+
+            var remainingBytes = Math.Max(0, total - DownloadedBytes);
+            var seconds = Math.Min(
+                remainingBytes / BytesPerSecond,
+                TimeSpan.MaxValue.TotalSeconds);
+            var remaining = TimeSpan.FromSeconds(seconds);
+            if (remaining.TotalSeconds < 1) return "< 1 sec";
+            if (remaining.TotalDays >= 1)
+                return $"{(int)remaining.TotalDays}d {remaining.Hours:00}h";
+            if (remaining.TotalHours >= 1)
+                return $"{(int)remaining.TotalHours}h {remaining.Minutes:00}m";
+
+            return remaining.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+        }
     }
 
     public double? ProgressPercentage =>
@@ -61,10 +103,31 @@ public class DownloadItem : INotifyPropertyChanged
             ? Math.Round(DownloadedBytes * 100.0 / TotalBytes.Value, 1)
             : null;
 
+    private static string FormatSpeed(double bytesPerSecond)
+    {
+        if (bytesPerSecond < 0) bytesPerSecond = 0;
+        string[] units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"];
+        var size = bytesPerSecond;
+        var unit = 0;
+        while (size >= 1000 && unit < units.Length - 1)
+        {
+            size /= 1000;
+            unit++;
+        }
+
+        return unit == 0
+            ? $"{size.ToString("N0", CultureInfo.CurrentCulture)} {units[unit]}"
+            : $"{size.ToString("N1", CultureInfo.CurrentCulture)} {units[unit]}";
+    }
+
     public DownloadStatus Status
     {
         get => _status;
-        set => Set(ref _status, value);
+        set
+        {
+            if (Set(ref _status, value))
+                OnPropertyChanged(nameof(RemainingTimeText));
+        }
     }
 
     public string? ErrorMessage

@@ -3,9 +3,12 @@ using System;
 using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 
 using UniversalDownloader.Core.Enums;
 using UniversalDownloader.Core.Models;
@@ -18,6 +21,7 @@ namespace UniversalDownloader.UI;
 public partial class MainWindow : Window
 {
     private readonly DownloadManager _downloadManager;
+    private string _downloadFolder;
 
     private readonly ObservableCollection<DownloadItem> _downloads =
         new();
@@ -33,6 +37,8 @@ public partial class MainWindow : Window
 
         var downloader = new HttpDownloader();
         var options = new DownloadManagerOptions();
+        _downloadFolder = options.DefaultDownloadFolder;
+        DestinationFolderText.Text = _downloadFolder;
 
         _downloadManager = new DownloadManager(
             downloader,
@@ -103,6 +109,7 @@ public partial class MainWindow : Window
         NotifyCollectionChangedEventArgs e)
     {
         UpdateEmptyState();
+        UpdateDownloadActions();
     }
 
     private void UpdateEmptyState()
@@ -112,6 +119,26 @@ public partial class MainWindow : Window
             : Visibility.Collapsed;
 
         DownloadsCountText.Text = $"{_downloads.Count} ITEMS";
+    }
+
+    private void UpdateDownloadActions()
+    {
+        var selectedCount = DownloadsDataGrid.SelectedItems.Count;
+        SelectionSummaryText.Text = $"{selectedCount} selected";
+        RemoveSelectedButton.IsEnabled = selectedCount > 0;
+        ClearFinishedButton.IsEnabled = _downloads.Any(IsFinished);
+    }
+
+    private static bool IsFinished(DownloadItem item) =>
+        item.Status is DownloadStatus.Completed
+            or DownloadStatus.Failed
+            or DownloadStatus.Cancelled;
+
+    private void DownloadsDataGrid_SelectionChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        UpdateDownloadActions();
     }
 
     private void AddDownloadToInterface(DownloadItem item)
@@ -132,6 +159,7 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(new Action(() =>
         {
             AddDownloadToInterface(item);
+            UpdateDownloadActions();
         }));
     }
 
@@ -179,7 +207,7 @@ public partial class MainWindow : Window
         {
             await _downloadManager.AddDownloadAsync(
                 address.AbsoluteUri,
-                null);
+                _downloadFolder);
 
             UrlTextBox.Clear();
         }
@@ -193,7 +221,23 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void PauseResumeButton_Click(
+    private void ChooseFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose the download folder",
+            FolderName = _downloadFolder,
+            Multiselect = false,
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        _downloadFolder = dialog.FolderName;
+        DestinationFolderText.Text = _downloadFolder;
+    }
+
+    private async void DownloadActionButton_Click(
         object sender,
         RoutedEventArgs e)
     {
@@ -203,16 +247,31 @@ public partial class MainWindow : Window
 
         try
         {
-            if (item.Status == DownloadStatus.Paused)
+            if (item.Status is DownloadStatus.Paused or DownloadStatus.Failed)
             {
                 await _downloadManager.ResumeAsync(item.Id);
-                button.Content = "Ⅱ";
             }
             else if (item.Status == DownloadStatus.Downloading ||
                      item.Status == DownloadStatus.Queued)
             {
                 await _downloadManager.PauseAsync(item.Id);
-                button.Content = "▶";
+            }
+            else if (item.Status == DownloadStatus.Completed)
+            {
+                if (!System.IO.File.Exists(item.DestinationPath))
+                {
+                    MessageBox.Show(
+                        "Le fichier téléchargé est introuvable.",
+                        "Ouverture impossible",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo(item.DestinationPath)
+                {
+                    UseShellExecute = true,
+                });
             }
         }
         catch (Exception ex)
@@ -245,5 +304,71 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
+    }
+
+    private async void RemoveSelectedButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        var selected = DownloadsDataGrid.SelectedItems
+            .Cast<DownloadItem>()
+            .ToArray();
+        if (selected.Length == 0)
+            return;
+
+        var answer = MessageBox.Show(
+            $"Remove {selected.Length} selected item(s) from the dashboard? Downloaded files will stay on disk.",
+            "Remove selected downloads",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
+        int removed = 0;
+        int active = 0;
+        foreach (var item in selected)
+        {
+            try
+            {
+                if (item.Status == DownloadStatus.Downloading)
+                {
+                    active++;
+                    continue;
+                }
+
+                if (await _downloadManager.RemoveAsync(item.Id))
+                    removed++;
+            }
+            catch (InvalidOperationException)
+            {
+                active++;
+            }
+        }
+
+        if (active > 0)
+        {
+            MessageBox.Show(
+                $"Removed {removed} item(s). {active} active download(s) were kept; cancel or pause them before removing.",
+                "Some items were kept",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+    }
+
+    private async void ClearFinishedButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        var answer = MessageBox.Show(
+            "Remove all completed, failed, and cancelled entries from the dashboard? Downloaded files will stay on disk.",
+            "Clear finished downloads",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
+        await _downloadManager.ClearFinishedAsync();
     }
 }

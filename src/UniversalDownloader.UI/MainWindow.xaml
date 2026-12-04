@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:enums="clr-namespace:UniversalDownloader.Core.Enums;assembly=UniversalDownloader.Core"
         xmlns:local="clr-namespace:UniversalDownloader.UI"
         mc:Ignorable="d"
         Title="Universal Download Manager"
@@ -299,12 +300,17 @@
 
                 <Grid>
 
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Row="0" Grid.Column="0">
 
                         <TextBlock Text="DOWNLOAD URL"
                                    FontSize="10"
@@ -321,6 +327,7 @@
                     </StackPanel>
 
                     <Button Grid.Column="1"
+                            Grid.Row="0"
                             Style="{StaticResource PrimaryButton}"
                             Name="DownloadButton"
                             Content="↓  DOWNLOAD"
@@ -328,6 +335,39 @@
                             Margin="14,23,0,0"
                             MinWidth="140"
                             Click="DownloadButton_Click"/>
+
+                    <StackPanel Grid.Row="1"
+                                Grid.Column="0"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="0,12,12,0">
+                        <TextBlock Text="SAVE TO"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#8993A2"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                        <TextBlock x:Name="DestinationFolderText"
+                                   Text="Downloads"
+                                   Foreground="#D8DEE8"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    </StackPanel>
+
+                    <Button Grid.Row="1"
+                            Grid.Column="1"
+                            Content="CHOOSE FOLDER"
+                            Click="ChooseFolderButton_Click"
+                            Margin="14,10,0,0"
+                            Padding="12,7"
+                            Background="#202630"
+                            Foreground="White"
+                            BorderBrush="#39485B"
+                            BorderThickness="1"
+                            FontSize="10"
+                            FontWeight="Bold"/>
 
                 </Grid>
             </Border>
@@ -363,11 +403,42 @@
                     </Border>
                 </StackPanel>
 
-                <TextBlock Grid.Column="1"
-                           Text="Download management"
-                           Foreground="#8993A2"
-                           FontSize="11"
-                           VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <TextBlock x:Name="SelectionSummaryText"
+                               Text="0 selected"
+                               Foreground="#8993A2"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+                    <Button x:Name="RemoveSelectedButton"
+                            Content="REMOVE SELECTED"
+                            IsEnabled="False"
+                            Click="RemoveSelectedButton_Click"
+                            Margin="3"
+                            Padding="10,6"
+                            Background="#202630"
+                            Foreground="White"
+                            BorderBrush="#A33A45"
+                            BorderThickness="1"
+                            FontSize="10"
+                            FontWeight="Bold"
+                            ToolTip="Remove selected entries from the dashboard; downloaded files stay on disk."/>
+                    <Button x:Name="ClearFinishedButton"
+                            Content="CLEAR FINISHED"
+                            IsEnabled="False"
+                            Click="ClearFinishedButton_Click"
+                            Margin="3"
+                            Padding="10,6"
+                            Background="#202630"
+                            Foreground="White"
+                            BorderBrush="#39485B"
+                            BorderThickness="1"
+                            FontSize="10"
+                            FontWeight="Bold"
+                            ToolTip="Remove completed, failed, and cancelled entries. Downloaded files stay on disk."/>
+                </StackPanel>
 
             </Grid>
 
@@ -384,8 +455,9 @@
 
                     <DataGrid Name="DownloadsDataGrid"
                               Margin="0"
-                              SelectionMode="Single"
-                              SelectionUnit="FullRow">
+                              SelectionMode="Extended"
+                              SelectionUnit="FullRow"
+                              SelectionChanged="DownloadsDataGrid_SelectionChanged">
 
                         <DataGrid.Columns>
 
@@ -393,18 +465,18 @@
 
                             <DataGridTextColumn Header="FILE NAME"
                                                 Binding="{Binding FileName}"
-                                                Width="2.1*"/>
+                                                Width="1.8*"/>
 
                             <!-- TAILLE -->
 
                             <DataGridTextColumn Header="SIZE"
                                                 Binding="{Binding TotalBytes, StringFormat={}{0:N0} bytes, TargetNullValue=Calculating...}"
-                                                Width="1.2*"/>
+                                                Width="1*"/>
 
                             <!-- PROGRESSION -->
 
                             <DataGridTemplateColumn Header="PROGRESS"
-                                                    Width="1.6*">
+                                                    Width="1.4*">
 
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -434,18 +506,31 @@
                             <!-- VITESSE -->
 
                             <DataGridTextColumn Header="SPEED"
-                                                Binding="{Binding BytesPerSecond, StringFormat={}{0:N1} B/s}"
-                                                Width="1*"/>
+                                                Binding="{Binding SpeedText}"
+                                                Width="0.9*"/>
+
+                            <DataGridTextColumn Header="TIME LEFT"
+                                                Binding="{Binding RemainingTimeText}"
+                                                Width="0.9*"/>
 
                             <!-- STATUT -->
 
                             <DataGridTextColumn Header="STATUS"
                                                 Binding="{Binding Status}"
-                                                Width="1*"/>
+                                                Width="0.9*"/>
 
-                            <DataGridTextColumn Header="ERROR"
-                                                Binding="{Binding ErrorMessage}"
-                                                Width="2*"/>
+                            <DataGridTemplateColumn Header="ERROR"
+                                                    Width="1.8*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ErrorMessage}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding ErrorMessage}"
+                                                   ToolTipService.ShowDuration="60000"
+                                                   VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <!-- ACTIONS -->
 
                             <DataGridTemplateColumn Header="ACTIONS"
@@ -459,35 +544,76 @@
                                                     VerticalAlignment="Center">
 
 
-                                            <Button Content="PAUSE"
-        Width="65"
-        Height="30"
-        Margin="3"
-        Padding="2"
-        Tag="{Binding}"
-        Click="PauseResumeButton_Click"
-        Background="#202630"
-        Foreground="White"
-        BorderBrush="#087EFF"
-        BorderThickness="1"
-        FontSize="10"
-        FontWeight="Bold"
-        ToolTip="Pause / Reprendre"/>
+                                            <Button Width="75"
+                                                    Height="30"
+                                                    Margin="3"
+                                                    Padding="2"
+                                                    Tag="{Binding}"
+                                                    Click="DownloadActionButton_Click"
+                                                    Background="#202630"
+                                                    Foreground="White"
+                                                    BorderBrush="#087EFF"
+                                                    BorderThickness="1"
+                                                    FontSize="10"
+                                                    FontWeight="Bold">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Content" Value="PAUSE"/>
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Queued}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Downloading}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Paused}">
+                                                                <Setter Property="Content" Value="RESUME"/>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Failed}">
+                                                                <Setter Property="Content" Value="RETRY"/>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Completed}">
+                                                                <Setter Property="Content" Value="OPEN"/>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
 
                                             <Button Content="CANCEL"
-        Width="70"
-        Height="30"
-        Margin="3"
-        Padding="2"
-        Tag="{Binding}"
-        Click="CancelDownloadButton_Click"
-        Background="#202630"
-        Foreground="White"
-        BorderBrush="#A33A45"
-        BorderThickness="1"
-        FontSize="10"
-        FontWeight="Bold"
-        ToolTip="Annuler"/>
+                                                    Width="70"
+                                                    Height="30"
+                                                    Margin="3"
+                                                    Padding="2"
+                                                    Tag="{Binding}"
+                                                    Click="CancelDownloadButton_Click"
+                                                    Background="#202630"
+                                                    Foreground="White"
+                                                    BorderBrush="#A33A45"
+                                                    BorderThickness="1"
+                                                    FontSize="10"
+                                                    FontWeight="Bold">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Queued}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Downloading}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Paused}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
 
 
                                         </StackPanel>
