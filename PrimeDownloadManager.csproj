@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+	</PropertyGroup>
+
+	<!-- Exclure les nouveaux projets du compilateur de l'ancien projet -->
+	<ItemGroup>
+		<Compile Remove="src\**\*.cs" />
+		<Compile Remove="tests\**\*.cs" />
+
+		<Page Remove="src\**\*.xaml" />
+		<Page Remove="tests\**\*.xaml" />
+
+		<ApplicationDefinition Remove="src\**\*.xaml" />
+		<ApplicationDefinition Remove="tests\**\*.xaml" />
+	</ItemGroup>
+
+</Project>

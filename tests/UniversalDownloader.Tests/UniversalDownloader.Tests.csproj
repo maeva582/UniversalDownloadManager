@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\UniversalDownloader.Core\UniversalDownloader.Core.csproj" />
     <ProjectReference Include="..\..\src\UniversalDownloader.DownloadEngine\UniversalDownloader.DownloadEngine.csproj" />
+    <ProjectReference Include="..\..\src\UniversalDownloader.TaskManagement\UniversalDownloader.TaskManagement.csproj" />
   </ItemGroup>
 
 </Project>

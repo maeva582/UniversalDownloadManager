@@ -3,10 +3,708 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:enums="clr-namespace:UniversalDownloader.Core.Enums;assembly=UniversalDownloader.Core"
         xmlns:local="clr-namespace:UniversalDownloader.UI"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Universal Download Manager"
+        Height="760"
+        Width="1250"
+        MinHeight="650"
+        MinWidth="1000"
+        WindowStartupLocation="CenterScreen"
+        Background="#090B0F"
+        Foreground="#F1F3F6"
+        Loaded="MainWindow_Loaded"
+        Closing="MainWindow_Closing">
+
+    <Window.Resources>
+
+        <!-- COULEURS ET STYLES GENERAUX -->
+
+        <SolidColorBrush x:Key="BackgroundBrush" Color="#090B0F"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#11151C"/>
+        <SolidColorBrush x:Key="CardBrush" Color="#171C24"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#252D39"/>
+        <SolidColorBrush x:Key="BlueBrush" Color="#087EFF"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#8993A2"/>
+
+        <!-- STYLE DES BOUTONS -->
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#087EFF"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="18,11"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#2692FF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#202630"/>
+            <Setter Property="Foreground" Value="#D8DEE8"/>
+            <Setter Property="BorderBrush" Value="#303A48"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#303B4B"/>
+                                <Setter Property="BorderBrush" Value="#087EFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- STYLE DES TEXTBOX -->
+
+        <Style x:Key="InputStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#1B2029"/>
+            <Setter Property="Foreground" Value="#F1F3F6"/>
+            <Setter Property="BorderBrush" Value="#303947"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="13,11"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- STYLE DU TABLEAU -->
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="#0D1117"/>
+            <Setter Property="Foreground" Value="#E8ECF2"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="RowBackground" Value="#151A22"/>
+            <Setter Property="AlternatingRowBackground" Value="#191F28"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="CanUserResizeRows" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="RowHeight" Value="68"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#252D39"/>
+            <Setter Property="VerticalGridLinesBrush" Value="Transparent"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#10151D"/>
+            <Setter Property="Foreground" Value="#929CAB"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="12,16"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        </Style>
+
+    </Window.Resources>
+
+    <!-- CONTENEUR PRINCIPAL -->
+
+    <Grid Background="{StaticResource BackgroundBrush}">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- BARRE SUPERIEURE -->
+
+        <Border Grid.Row="0"
+                Background="#0D1117"
+                BorderBrush="#252D39"
+                BorderThickness="0,0,0,1"
+                Padding="24,16">
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- LOGO -->
+
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+
+                    <Border Width="42"
+                            Height="42"
+                            Background="#087EFF"
+                            CornerRadius="10">
+
+                        <TextBlock Text="P"
+                                   FontSize="29"
+                                   FontWeight="Bold"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+
+                    <StackPanel Margin="11,0,0,0"
+                                VerticalAlignment="Center">
+
+                        <TextBlock Text="PRIME"
+                                   FontSize="19"
+                                   FontWeight="Bold"
+                                   Foreground="White"/>
+
+
+                        <TextBlock Text="DOWNLOAD MANAGER"
+                                   FontSize="9"
+                                   Foreground="#8993A2"
+                                   FontWeight="SemiBold"/>
+
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- INDICATEUR D'ETAT -->
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+
+                    <Border Background="#292216"
+                            BorderBrush="#705321"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="12,7">
+
+                        <TextBlock Text="●  READY"
+                                   Foreground="#F2BB55"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"/>
+                    </Border>
+
+                </StackPanel>
+
+                <!-- MODE SOMBRE -->
+
+                <Border Grid.Column="2"
+                        Background="#1B2029"
+                        BorderBrush="#303947"
+                        BorderThickness="1"
+                        CornerRadius="18"
+                        Padding="16,9"
+                        VerticalAlignment="Center">
+
+                    <TextBlock Text="☾  Dark"
+                               Foreground="#E1E5EC"
+                               FontSize="12"
+                               FontWeight="SemiBold"/>
+                </Border>
+
+            </Grid>
+        </Border>
+
+        <!-- CONTENU PRINCIPAL -->
+
+        <Grid Grid.Row="1" Margin="25,22,25,15">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- TITRE ET NAVIGATION -->
+
+            <Grid Grid.Row="0" Margin="0,0,0,22">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+
+                    <TextBlock Text="HOME"
+                               FontSize="27"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+
+                    <TextBlock Text="Manage and monitor your downloads."
+                               FontSize="13"
+                               Foreground="#929CAB"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Button Style="{StaticResource SecondaryButton}"
+                            Name="AddUrlButton"
+                            Content="+  ADD URL"
+                            MinWidth="115"
+                            Margin="0,0,8,0"
+                            Click="AddUrlButton_Click"/>
+                    <Button Style="{StaticResource PrimaryButton}"
+                            Name="ConvertMediaButton"
+                            Content="VIDEO → AUDIO"
+                            MinWidth="145"
+                            Click="ConvertMediaButton_Click"/>
+                </StackPanel>
+
+            </Grid>
+
+            <!-- ZONE DE SAISIE URL -->
+
+            <Border Grid.Row="1"
+                    Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16"
+                    Margin="0,0,0,18">
+
+                <Grid>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+
+                        <TextBlock Text="DOWNLOAD URL"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#8993A2"
+                                   Margin="0,0,0,8"/>
+
+                        <TextBox Name="UrlTextBox"
+                                 Style="{StaticResource InputStyle}"
+                                 ToolTip="Enter the HTTP or HTTPS download URL"
+                                 Height="43"
+                                 Text=""/>
+
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Grid.Row="0"
+                            Style="{StaticResource PrimaryButton}"
+                            Name="DownloadButton"
+                            Content="↓  DOWNLOAD"
+                            Height="43"
+                            Margin="14,23,0,0"
+                            MinWidth="140"
+                            Click="DownloadButton_Click"/>
+
+                    <StackPanel Grid.Row="1"
+                                Grid.Column="0"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="0,12,12,0">
+                        <TextBlock Text="SAVE TO"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#8993A2"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                        <TextBlock x:Name="DestinationFolderText"
+                                   Text="Downloads"
+                                   Foreground="#D8DEE8"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    </StackPanel>
+
+                    <Button Grid.Row="1"
+                            Grid.Column="1"
+                            Content="CHOOSE FOLDER"
+                            Click="ChooseFolderButton_Click"
+                            Margin="14,10,0,0"
+                            Padding="12,7"
+                            Background="#202630"
+                            Foreground="White"
+                            BorderBrush="#39485B"
+                            BorderThickness="1"
+                            FontSize="10"
+                            FontWeight="Bold"/>
+
+                </Grid>
+            </Border>
+
+            <!-- TITRE DE LA LISTE -->
+
+            <Grid Grid.Row="2" Margin="0,0,0,13">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+
+                    <TextBlock Text="DOWNLOADS"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+
+                    <Border Background="#202B3B"
+                            CornerRadius="10"
+                            Padding="9,3"
+                            Margin="10,0,0,0">
+
+                        <TextBlock x:Name="DownloadsCountText"
+                                   Text="0 ITEMS"
+                                   FontSize="9"
+                                   Foreground="#68AFFF"
+                                   FontWeight="Bold"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <TextBlock x:Name="SelectionSummaryText"
+                               Text="0 selected"
+                               Foreground="#8993A2"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+                    <Button x:Name="RemoveSelectedButton"
+                            Content="REMOVE SELECTED"
+                            IsEnabled="False"
+                            Click="RemoveSelectedButton_Click"
+                            Margin="3"
+                            Padding="10,6"
+                            Background="#202630"
+                            Foreground="White"
+                            BorderBrush="#A33A45"
+                            BorderThickness="1"
+                            FontSize="10"
+                            FontWeight="Bold"
+                            ToolTip="Remove selected entries from the dashboard; downloaded files stay on disk."/>
+                    <Button x:Name="ClearFinishedButton"
+                            Content="CLEAR FINISHED"
+                            IsEnabled="False"
+                            Click="ClearFinishedButton_Click"
+                            Margin="3"
+                            Padding="10,6"
+                            Background="#202630"
+                            Foreground="White"
+                            BorderBrush="#39485B"
+                            BorderThickness="1"
+                            FontSize="10"
+                            FontWeight="Bold"
+                            ToolTip="Remove completed, failed, and cancelled entries. Downloaded files stay on disk."/>
+                </StackPanel>
+
+            </Grid>
+
+            <!-- TABLEAU DES TELECHARGEMENTS -->
+
+            <Border Grid.Row="3"
+                    Background="#0D1117"
+                    BorderBrush="#252D39"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    ClipToBounds="True">
+
+                <Grid>
+
+                    <DataGrid Name="DownloadsDataGrid"
+                              Margin="0"
+                              SelectionMode="Extended"
+                              SelectionUnit="FullRow"
+                              SelectionChanged="DownloadsDataGrid_SelectionChanged">
+
+                        <DataGrid.Columns>
+
+                            <!-- NOM DU FICHIER -->
+
+                            <DataGridTextColumn Header="FILE NAME"
+                                                Binding="{Binding FileName}"
+                                                Width="1.8*"/>
+
+                            <!-- TAILLE -->
+
+                            <DataGridTextColumn Header="SIZE"
+                                                Binding="{Binding TotalBytes, StringFormat={}{0:N0} bytes, TargetNullValue=Calculating...}"
+                                                Width="1*"/>
+
+                            <!-- PROGRESSION -->
+
+                            <DataGridTemplateColumn Header="PROGRESS"
+                                                    Width="1.4*">
+
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+
+                                        <StackPanel VerticalAlignment="Center">
+
+                                            <ProgressBar Value="{Binding ProgressPercentage, Mode=OneWay}"
+                                                         Minimum="0"
+                                                         Maximum="100"
+                                                         Height="7"
+                                                         Background="#303743"
+                                                         Foreground="#087EFF"
+                                                         BorderThickness="0"/>
+
+                                            <TextBlock Text="{Binding ProgressPercentage, StringFormat={}{0:F1}%}"
+                                                       Foreground="#AAB4C2"
+                                                       FontSize="10"
+                                                       Margin="0,5,0,0"/>
+
+                                        </StackPanel>
+
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+
+                            </DataGridTemplateColumn>
+
+                            <!-- VITESSE -->
+
+                            <DataGridTextColumn Header="SPEED"
+                                                Binding="{Binding SpeedText}"
+                                                Width="0.9*"/>
+
+                            <DataGridTextColumn Header="TIME LEFT"
+                                                Binding="{Binding RemainingTimeText}"
+                                                Width="0.9*"/>
+
+                            <!-- STATUT -->
+
+                            <DataGridTextColumn Header="STATUS"
+                                                Binding="{Binding Status}"
+                                                Width="0.9*"/>
+
+                            <DataGridTemplateColumn Header="ERROR"
+                                                    Width="1.8*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ErrorMessage}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding ErrorMessage}"
+                                                   ToolTipService.ShowDuration="60000"
+                                                   VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <!-- ACTIONS -->
+
+                            <DataGridTemplateColumn Header="ACTIONS"
+                                                    Width="1.5*">
+
+                                <DataGridTemplateColumn.CellTemplate>
+
+                                    <DataTemplate>
+
+                                        <StackPanel Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+
+
+                                            <Button Width="75"
+                                                    Height="30"
+                                                    Margin="3"
+                                                    Padding="2"
+                                                    Tag="{Binding}"
+                                                    Content="{Binding ActionLabel}"
+                                                    Click="DownloadActionButton_Click"
+                                                    Background="#202630"
+                                                    Foreground="White"
+                                                    BorderBrush="#087EFF"
+                                                    BorderThickness="1"
+                                                    FontSize="10"
+                                                    FontWeight="Bold">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Queued}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Downloading}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Paused}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Failed}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Completed}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+
+                                            <Button Content="CANCEL"
+                                                    Width="70"
+                                                    Height="30"
+                                                    Margin="3"
+                                                    Padding="2"
+                                                    Tag="{Binding}"
+                                                    Click="CancelDownloadButton_Click"
+                                                    Background="#202630"
+                                                    Foreground="White"
+                                                    BorderBrush="#A33A45"
+                                                    BorderThickness="1"
+                                                    FontSize="10"
+                                                    FontWeight="Bold">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Queued}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Downloading}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Paused}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+
+
+                                        </StackPanel>
+
+                                    </DataTemplate>
+
+                                </DataGridTemplateColumn.CellTemplate>
+
+                            </DataGridTemplateColumn>
+
+                        </DataGrid.Columns>
+
+                    </DataGrid>
+
+                    <!-- MESSAGE LORSQUE LA LISTE EST VIDE -->
+
+                    <StackPanel x:Name="EmptyStatePanel"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                IsHitTestVisible="False">
+
+                        <TextBlock Text="↓"
+                                   FontSize="43"
+                                   Foreground="#39485B"
+                                   HorizontalAlignment="Center"/>
+
+                        <TextBlock Text="No downloads yet"
+                                   Foreground="#C4CBD5"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,10,0,5"/>
+
+                        <TextBlock Text="Enter a URL above to start your first download."
+                                   Foreground="#778394"
+                                   FontSize="12"
+                                   HorizontalAlignment="Center"/>
+
+                    </StackPanel>
+
+                </Grid>
+
+            </Border>
+
+        </Grid>
+
+        <!-- BARRE INFERIEURE -->
+
+        <Border Grid.Row="2"
+                Background="#0D1117"
+                BorderBrush="#252D39"
+                BorderThickness="0,1,0,0"
+                Padding="22,11">
+
+            <Grid>
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="Prime Download Manager"
+                           FontSize="10"
+                           Foreground="#657184"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+
+                    <Ellipse Width="8"
+                             Height="8"
+                             Fill="#36C77B"
+                             Margin="0,0,7,0"/>
+
+                    <TextBlock Text="System Ready"
+                               Foreground="#8993A2"
+                               FontSize="10"/>
+
+                </StackPanel>
+
+            </Grid>
+        </Border>
 
     </Grid>
+
 </Window>
