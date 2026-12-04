@@ -126,15 +126,38 @@ public class DownloadItem : INotifyPropertyChanged
         set
         {
             if (Set(ref _status, value))
+            {
                 OnPropertyChanged(nameof(RemainingTimeText));
+                OnPropertyChanged(nameof(ActionLabel));
+            }
         }
     }
 
     public string? ErrorMessage
     {
         get => _errorMessage;
-        set => Set(ref _errorMessage, value);
+        set
+        {
+            if (Set(ref _errorMessage, value))
+            {
+                OnPropertyChanged(nameof(IsWebPageError));
+                OnPropertyChanged(nameof(ActionLabel));
+            }
+        }
     }
+
+    public bool IsWebPageError =>
+        ErrorMessage?.StartsWith("Le lien fourni (", StringComparison.OrdinalIgnoreCase) == true;
+
+    public string ActionLabel => Status switch
+    {
+        DownloadStatus.Queued or DownloadStatus.Downloading => "PAUSE",
+        DownloadStatus.Paused => "RESUME",
+        DownloadStatus.Failed when IsWebPageError => "INFO",
+        DownloadStatus.Failed => "RETRY",
+        DownloadStatus.Completed => "OPEN",
+        _ => string.Empty,
+    };
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

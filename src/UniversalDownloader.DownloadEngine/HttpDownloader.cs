@@ -7,12 +7,17 @@ using UniversalDownloader.Core.Models;
 
 namespace UniversalDownloader.DownloadEngine;
 
-public sealed class HttpDownloader : IHttpDownloader
+public sealed class HttpDownloader : IDownloadProvider
 {
     private static readonly TimeSpan StallTimeout =
         TimeSpan.FromSeconds(30);
 
     private readonly HttpClient _http;
+
+    public string Name => "Direct HTTP/HTTPS file";
+
+    public bool CanHandle(Uri uri) =>
+        uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
 
     public HttpDownloader(HttpClient? http = null)
     {
@@ -117,6 +122,18 @@ public sealed class HttpDownloader : IHttpDownloader
                 Fail(item,
                     $"Erreur serveur : {(int)response.StatusCode} " +
                     $"{response.ReasonPhrase}");
+                return;
+            }
+
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(mediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
+            {
+                var host = response.RequestMessage?.RequestUri?.Host ?? uri.Host;
+                Fail(item,
+                    $"Le lien fourni ({host}) renvoie une page web, pas un fichier vidéo ou audio. " +
+                    "Utilise un lien direct de téléchargement proposé par le site, ou récupère le fichier " +
+                    "depuis l'outil officiel du propriétaire avant de le convertir.");
                 return;
             }
 

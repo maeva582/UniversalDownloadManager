@@ -36,7 +36,9 @@ public partial class MainWindow : Window
 
         DownloadButton.IsEnabled = false;
 
-        var downloader = new HttpDownloader();
+        var downloader = new DownloadProviderRouter(
+            new YtDlpProvider(),
+            new HttpDownloader());
         var options = new DownloadManagerOptions();
         _downloadFolder = options.DefaultDownloadFolder;
         DestinationFolderText.Text = _downloadFolder;
@@ -260,6 +262,16 @@ public partial class MainWindow : Window
 
         try
         {
+            if (item.Status == DownloadStatus.Failed && item.IsWebPageError)
+            {
+                MessageBox.Show(
+                    item.ErrorMessage,
+                    "This link is a web page",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+
             if (item.Status is DownloadStatus.Paused or DownloadStatus.Failed)
             {
                 await _downloadManager.ResumeAsync(item.Id);

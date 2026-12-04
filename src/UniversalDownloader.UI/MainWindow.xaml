@@ -558,6 +558,7 @@
                                                     Margin="3"
                                                     Padding="2"
                                                     Tag="{Binding}"
+                                                    Content="{Binding ActionLabel}"
                                                     Click="DownloadActionButton_Click"
                                                     Background="#202630"
                                                     Foreground="White"
@@ -567,7 +568,6 @@
                                                     FontWeight="Bold">
                                                 <Button.Style>
                                                     <Style TargetType="Button">
-                                                        <Setter Property="Content" Value="PAUSE"/>
                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Queued}">
@@ -577,15 +577,12 @@
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Paused}">
-                                                                <Setter Property="Content" Value="RESUME"/>
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Failed}">
-                                                                <Setter Property="Content" Value="RETRY"/>
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:DownloadStatus.Completed}">
-                                                                <Setter Property="Content" Value="OPEN"/>
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
