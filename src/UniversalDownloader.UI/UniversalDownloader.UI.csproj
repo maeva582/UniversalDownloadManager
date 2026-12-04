@@ -4,6 +4,7 @@
 		<ProjectReference Include="..\UniversalDownloader.Core\UniversalDownloader.Core.csproj" />
 		<ProjectReference Include="..\UniversalDownloader.DownloadEngine\UniversalDownloader.DownloadEngine.csproj" />
 		<ProjectReference Include="..\UniversalDownloader.TaskManagement\UniversalDownloader.TaskManagement.csproj" />
+		<ProjectReference Include="..\UniversalDownloader.MediaConversion\UniversalDownloader.MediaConversion.csproj" />
 	</ItemGroup>
 
 	<PropertyGroup>

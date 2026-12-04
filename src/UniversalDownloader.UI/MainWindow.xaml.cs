@@ -13,6 +13,7 @@ using Microsoft.Win32;
 using UniversalDownloader.Core.Enums;
 using UniversalDownloader.Core.Models;
 using UniversalDownloader.DownloadEngine;
+using UniversalDownloader.MediaConversion;
 using UniversalDownloader.TaskManagement;
 using UniversalDownloader.TaskManagement.Storage;
 
@@ -235,6 +236,18 @@ public partial class MainWindow : Window
 
         _downloadFolder = dialog.FolderName;
         DestinationFolderText.Text = _downloadFolder;
+    }
+
+    private void AddUrlButton_Click(object sender, RoutedEventArgs e)
+    {
+        UrlTextBox.Focus();
+        UrlTextBox.SelectAll();
+    }
+
+    private void ConvertMediaButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new MediaConverterWindow { Owner = this };
+        window.ShowDialog();
     }
 
     private async void DownloadActionButton_Click(
